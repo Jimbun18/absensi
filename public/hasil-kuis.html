@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Ujian & Kuis - Panel Guru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div class="sidebar-brand"><h4>Panel Guru</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+                <li><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Posting Tugas/Materi</span></a></li>
+                <li><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+                <li class="active"><a href="hasil-kuis.html"><i class="fas fa-chart-line"></i> <span>Hasil Ujian</span></a></li>
+                <li><a href="rekap-tugas.html"><i class="fas fa-clipboard-check"></i> <span>Periksa Tugas</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="guruNameDisplay">Loading...</h5><p>Guru Pengajar</p></div>
+                <div class="user-icon-circle guru-theme"><i class="fas fa-user-tie"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Daftar Nilai Ujian (Real-time)</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="form-container mb-20">
+            <div class="form-group">
+                <label for="pilihKuis">Pilih Judul Ujian / Kuis:</label>
+                <select id="pilihKuis" class="form-input">
+                    <option value="" disabled selected>-- Memuat Daftar Kuis... --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="absensi-table">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th>Nama Siswa</th>
+                        <th>Waktu Submit</th>
+                        <th>Benar / Salah</th>
+                        <th>Nilai Akhir</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBody">
+                    <tr>
+                        <td colspan="6" class="table-message-empty">Silakan pilih judul ujian terlebih dahulu.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        // Import onSnapshot untuk Real-time Update
+        import { doc, getDoc, collection, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let unsubscribe = null; // Variable untuk menyimpan listener aktif
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                if(docSnap.exists()){ 
+                    document.getElementById('guruNameDisplay').innerText = docSnap.data().nama;
+                    loadDaftarKuis(); // Isi dropdown saat login berhasil
+                }
+            } else { window.location.href = "index.html"; }
+        });
+
+        // 1. ISI DROPDOWN KUIS
+        async function loadDaftarKuis() {
+            const select = document.getElementById('pilihKuis');
+            try {
+                // Ambil daftar kuis, urutkan dari yang terbaru
+                const q = query(collection(db, "kuis"), orderBy("dibuat_pada", "desc"));
+                const snapshot = await getDocs(q);
+
+                select.innerHTML = '<option value="" disabled selected>-- Pilih Ujian --</option>';
+                
+                if(snapshot.empty) {
+                    select.innerHTML = '<option value="" disabled>Belum ada kuis yang dibuat.</option>';
+                    return;
+                }
+
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.text = `${data.mata_pelajaran} - ${data.judul} (${data.kelas})`;
+                    select.add(option);
+                });
+            } catch (e) { 
+                console.error(e);
+                select.innerHTML = '<option value="" disabled>Gagal memuat daftar kuis.</option>';
+            }
+        }
+
+        // 2. EVENT LISTENER SAAT GURU MEMILIH KUIS
+        document.getElementById('pilihKuis').addEventListener('change', function() {
+            const idKuis = this.value;
+            loadLiveScore(idKuis);
+        });
+
+        // 3. FUNGSI LOAD NILAI REAL-TIME (FIXED)
+        function loadLiveScore(idKuis) {
+            const tabelBody = document.getElementById('tabelBody');
+            tabelBody.innerHTML = `<tr><td colspan="6" class="table-message-empty"><i class="fas fa-spinner fa-spin"></i> Menunggu data masuk...</td></tr>`;
+
+            // Matikan listener sebelumnya jika ada (PENTING AGAR TIDAK LELET/MEMORY LEAK)
+            if (unsubscribe) unsubscribe();
+
+            // Query sederhana: Ambil semua hasil berdasarkan ID Kuis
+            // Kita HAPUS orderBy('nilai') di sini untuk menghindari error "Index Required" dari Firebase
+            const q = query(collection(db, "hasil_kuis"), where("id_kuis", "==", idKuis));
+
+            unsubscribe = onSnapshot(q, (snapshot) => {
+                tabelBody.innerHTML = "";
+
+                if (snapshot.empty) {
+                    tabelBody.innerHTML = `<tr><td colspan="6" class="table-message-empty">Belum ada siswa yang mengerjakan.</td></tr>`;
+                    return;
+                }
+
+                // Ambil data ke Array dulu
+                let results = [];
+                snapshot.forEach(doc => {
+                    results.push(doc.data());
+                });
+
+                // SORTING DI SINI (Client Side) - Nilai Tertinggi di Atas
+                results.sort((a, b) => b.nilai - a.nilai);
+
+                let no = 1;
+                results.forEach((data) => {
+                    const waktu = data.waktu_submit.toDate().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+                    const salah = data.total_soal - data.benar;
+
+                    // Logika Warna Nilai
+                    let badgeClass = "status-pill-green"; 
+                    let statusText = "LULUS";
+                    
+                    if(data.nilai < 75) { // KKM Contoh 75
+                        badgeClass = "badge-material"; // Style oranye
+                        statusText = "REMEDIAL";
+                    }
+
+                    const row = `
+                        <tr>
+                            <td>${no++}</td>
+                            <td><strong>${data.nama_siswa}</strong></td>
+                            <td>${waktu} WIB</td>
+                            <td>
+                                <span style="color:green; font-weight:bold;">${data.benar} Benar</span> / 
+                                <span style="color:red;">${salah} Salah</span>
+                            </td>
+                            <td><span style="font-size:16px; font-weight:bold;">${data.nilai}</span></td>
+                            <td><span class="${badgeClass}">${statusText}</span></td>
+                        </tr>
+                    `;
+                    tabelBody.innerHTML += row;
+                });
+            }, (error) => {
+                console.error("Error Realtime:", error);
+                tabelBody.innerHTML = `<tr><td colspan="6" class="table-message-error">Error memuat data: ${error.message}</td></tr>`;
+            });
+        }
+
+        // Helper Tanggal & Sidebar
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

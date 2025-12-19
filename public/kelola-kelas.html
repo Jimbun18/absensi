@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Kelas - Panel Guru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div class="sidebar-brand"><h4>Panel Guru</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu">
+    <ul>
+        <li><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+        <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+        <li><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Posting Tugas/Materi</span></a></li>
+        <li><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+        <li><a href="hasil-kuis.html"><i class="fas fa-chart-line"></i> <span>Hasil Ujian</span></a></li>
+        <li><a href="rekap-tugas.html"><i class="fas fa-clipboard-check"></i> <span>Periksa Tugas</span></a></li>
+        <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+    </ul>
+</nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="guruNameDisplay">Loading...</h5><p>Guru Pengajar</p></div>
+                <div class="user-icon-circle guru-theme"><i class="fas fa-user-tie"></i></div>
+            </div>
+        </header>
+
+        <div class="class-header">
+            <div>
+                <h2 id="mapelName">Memuat Mapel...</h2>
+                <div class="header-row-group">
+                    <p id="className" class="subtitle">...</p>
+                    <span id="tglHariIni" class="badge-date">...</span>
+                </div>
+            </div>
+            <a href="jadwal-guru.html" class="btn-back"><i class="fas fa-arrow-left"></i> Kembali</a>
+        </div>
+
+        <div class="control-panel mb-20">
+            <div class="panel-flex">
+                <div>
+                    <h3 class="panel-title">Status Absensi Kelas</h3>
+                    <p class="panel-subtitle">Siswa hanya bisa absen jika status <strong>DIBUKA</strong>.</p>
+                </div>
+                <button id="btnToggleAbsen" class="btn-status-closed" onclick="toggleStatusAbsen()">
+                    <i class="fas fa-lock"></i> Absen Tertutup
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="absensi-table">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th>Nama Siswa</th>
+                        <th>Waktu Masuk</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBody">
+                    <tr>
+                        <td colspan="5" class="table-message-empty">
+                            <i class="fas fa-spinner fa-spin"></i> Mengambil data...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        // Import setDoc untuk update status kelas
+        import { doc, getDoc, setDoc, collection, query, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let currentMapel = "";
+        let currentKelas = "";
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                if(docSnap.exists()){ document.getElementById('guruNameDisplay').innerText = docSnap.data().nama; }
+                
+                initPage();
+            } else { window.location.href = "index.html"; }
+        });
+
+        function initPage() {
+            currentKelas = localStorage.getItem('kelasAktif') || "RPL";
+            currentMapel = localStorage.getItem('mapelAktif') || "Mapel ?";
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const hariIniStr = new Date().toLocaleDateString('id-ID', options);
+
+            document.getElementById('className').innerText = currentKelas;
+            document.getElementById('mapelName').innerText = currentMapel;
+            document.getElementById('tglHariIni').innerText = hariIniStr;
+
+            // 1. Cek Status Absen (Realtime Listener)
+            cekStatusAbsenRealtime();
+            // 2. Load Data Siswa
+            loadDataAbsensi(hariIniStr);
+        }
+
+        // --- FITUR 1: CEK & UBAH STATUS KELAS ---
+        
+        // Listener Realtime: Jika status berubah di database, tombol otomatis berubah
+        function cekStatusAbsenRealtime() {
+            // Kita gunakan Nama Mapel sebagai ID Dokumen status
+            const docRef = doc(db, "status_kelas", currentMapel);
+            
+            onSnapshot(docRef, (doc) => {
+                const btn = document.getElementById('btnToggleAbsen');
+                if (doc.exists() && doc.data().aktif === true) {
+                    // JIKA AKTIF
+                    btn.className = "btn-status-open";
+                    btn.innerHTML = `<i class="fas fa-door-open"></i> Absen DIBUKA`;
+                } else {
+                    // JIKA TERTUTUP
+                    btn.className = "btn-status-closed";
+                    btn.innerHTML = `<i class="fas fa-lock"></i> Absen TERTUTUP`;
+                }
+            });
+        }
+
+        // Fungsi Klik Tombol
+        window.toggleStatusAbsen = async function() {
+            const btn = document.getElementById('btnToggleAbsen');
+            const isClosed = btn.classList.contains('btn-status-closed');
+            
+            // Tentukan status baru (Kebalikan dari sekarang)
+            const statusBaru = isClosed ? true : false;
+            
+            try {
+                // Simpan ke collection 'status_kelas', ID dokumen = Nama Mapel
+                await setDoc(doc(db, "status_kelas", currentMapel), {
+                    aktif: statusBaru,
+                    kelas: currentKelas,
+                    updated_at: new Date()
+                });
+            } catch (error) {
+                console.error(error);
+                alert("Gagal mengubah status kelas.");
+            }
+        }
+
+        // --- FITUR 2: LOAD DATA ABSENSI ---
+        async function loadDataAbsensi(hariIniStr) {
+            const tabelBody = document.getElementById('tabelBody');
+            
+            // Query Realtime agar guru tidak perlu refresh
+            const q = query(
+                collection(db, "absensi"), 
+                where("mata_pelajaran", "==", currentMapel),
+                where("tanggal", "==", hariIniStr)
+            );
+
+            onSnapshot(q, (querySnapshot) => {
+                tabelBody.innerHTML = "";
+                if (querySnapshot.empty) {
+                    tabelBody.innerHTML = `<tr><td colspan="5" class="table-message-empty">Belum ada siswa yang absen.</td></tr>`;
+                    return;
+                }
+
+                let no = 1;
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const jamMasuk = data.waktu_absen.toDate().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+
+                    const row = `
+                        <tr>
+                            <td>${no++}</td>
+                            <td><strong>${data.nama_siswa}</strong></td>
+                            <td>${jamMasuk} WIB</td>
+                            <td><span class="status-pill-green">${data.status}</span></td>
+                            <td><button class="btn-edit-small" disabled>Tercatat</button></td>
+                        </tr>
+                    `;
+                    tabelBody.innerHTML += row;
+                });
+            });
+        }
+
+        // Sidebar & Logout
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

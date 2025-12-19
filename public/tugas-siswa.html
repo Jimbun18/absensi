@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materi & Tugas - Siswa SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-university"></i></div>
+            <div class="sidebar-brand"><h4>SMK YP3I</h4><p>Academic System</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                <li class="active"><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                <li><a href="nilai-siswa.html"><i class="fas fa-chart-bar"></i> <span>Nilai Siswa</span></a></li>
+                <li class="active"><a href="kuis-siswa.html"><i class="fas fa-laptop-code"></i> <span>Kuis & Ujian</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-cog"></i> <span>Profil</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p>Siswa</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Materi & Tugas</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="tabs mb-20">
+            <button class="tab-btn active" id="tabBtnTugas" onclick="gantiTabUtama('tugas')">Daftar Tugas (PR)</button>
+            <button class="tab-btn" id="tabBtnMateri" onclick="gantiTabUtama('materi')">Materi Pelajaran</button>
+        </div>
+
+        <div id="panelTugas">
+            <div class="filter-container">
+                <button class="filter-btn active" onclick="filterTugas('semua', this)">Semua</button>
+                <button class="filter-btn" onclick="filterTugas('belum', this)">Belum Dikerjakan</button>
+                <button class="filter-btn" onclick="filterTugas('selesai', this)">Sudah Dikerjakan</button>
+            </div>
+
+            <div class="task-list" id="taskListContainer">
+                <div class="loading-state">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i><br>Memuat daftar tugas...
+                </div>
+            </div>
+        </div>
+
+        <div id="panelMateri" class="hidden">
+            <div class="task-list" id="materiListContainer">
+                <div class="loading-state">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i><br>Memuat materi...
+                </div>
+            </div>
+        </div>
+        <br><br>
+    </main>
+
+    <div id="modalUpload" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Kumpulkan Tugas</h3>
+                <button class="close-btn" onclick="tutupModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="modalJudulTugas" class="modal-task-title">...</p>
+                <form id="formUpload">
+                    <input type="hidden" id="tugasIdHidden">
+                    <div class="form-group">
+                        <label for="linkTugas">Link Tugas (GDrive/Docs)</label>
+                        <input type="url" id="linkTugas" class="form-input" placeholder="https://..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="catatanSiswa">Catatan</label>
+                        <textarea id="catatanSiswa" class="form-input" rows="2"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" onclick="tutupModal()">Batal</button>
+                        <button type="submit" class="btn-simpan">Kirim</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, getDocs, addDoc, query, orderBy, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let currentUser = null;
+        let globalTugasData = [];
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userNameDisplay').innerText = localStorage.getItem('userName') || user.email;
+                loadDataTugas();
+                loadDataMateri();
+            } else { window.location.href = "index.html"; }
+        });
+
+        // 1. LOAD TUGAS
+        async function loadDataTugas() {
+            const container = document.getElementById('taskListContainer');
+            try {
+                const qTugas = query(collection(db, "tugas"), orderBy("dibuat_pada", "desc"));
+                const snapTugas = await getDocs(qTugas);
+
+                const qKumpul = query(collection(db, "pengumpulan"), where("uid_siswa", "==", currentUser.uid));
+                const snapKumpul = await getDocs(qKumpul);
+                
+                const idSelesai = [];
+                snapKumpul.forEach(doc => idSelesai.push(doc.data().id_tugas));
+
+                globalTugasData = [];
+                snapTugas.forEach(doc => {
+                    const data = doc.data();
+                    const isDone = idSelesai.includes(doc.id);
+                    globalTugasData.push({ id: doc.id, data: data, status: isDone ? 'selesai' : 'belum' });
+                });
+
+                renderTugas('semua');
+
+            } catch (error) {
+                console.error(error);
+                // FIX: Menggunakan class 'loading-state' (reuse style)
+                container.innerHTML = `<div class="loading-state" style="color:var(--danger)">Gagal memuat tugas.</div>`;
+            }
+        }
+
+        // 2. RENDER TUGAS
+        window.renderTugas = function(filterMode) {
+            const container = document.getElementById('taskListContainer');
+            container.innerHTML = "";
+
+            const filteredData = globalTugasData.filter(item => {
+                if(filterMode === 'semua') return true;
+                return item.status === filterMode;
+            });
+
+            if(filteredData.length === 0) {
+                // FIX: Menggunakan class 'loading-state'
+                container.innerHTML = `<div class="loading-state">Tidak ada tugas (${filterMode}).</div>`;
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const { id, data, status } = item;
+                
+                let statusBadge = '', btnAction = '', border = 'border-blue';
+                const date = new Date(data.deadline);
+                const deadlineStr = date.toLocaleDateString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+                if(status === 'selesai'){
+                    border = 'border-green';
+                    statusBadge = `<span class="deadline-badge text-green"><i class="fas fa-check"></i> Selesai</span>`;
+                    // FIX: Style inline dipindah ke class (walaupun disabled behavior bawaan browser sudah cukup, kita bisa tambah class 'btn-disabled' di css jika mau lebih spesifik)
+                    btnAction = `<button class="btn-detail" disabled>Sudah Dikirim</button>`;
+                } else {
+                    if(date < new Date()){
+                        border = 'border-red';
+                        statusBadge = `<span class="deadline-badge text-red">Telat: ${deadlineStr}</span>`;
+                    } else {
+                        statusBadge = `<span class="deadline-badge text-blue">Deadline: ${deadlineStr}</span>`;
+                    }
+                    btnAction = `<button class="btn-upload" onclick="bukaModal('${id}', '${data.judul}')">Kumpul</button>`;
+                }
+
+                // FIX: Menggunakan class 'link-download-materi'
+                let linkHtml = '';
+                if(data.link_materi) {
+                    linkHtml = `<a href="${data.link_materi}" target="_blank" class="link-download-materi"><i class="fas fa-link"></i> Download Soal/Materi</a>`;
+                }
+
+                const card = `
+                    <div class="task-card ${border}">
+                        <div class="task-icon bg-blue-light"><i class="fas fa-book"></i></div>
+                        <div class="task-content">
+                            <div class="task-header"><span class="subject-name">${data.mata_pelajaran}</span> ${statusBadge}</div>
+                            <h4>${data.judul}</h4>
+                            <p>${data.deskripsi || '-'}</p>
+                            ${linkHtml}
+                        </div>
+                        <div class="task-action">${btnAction}</div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        window.filterTugas = function(mode, btnElement) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+            renderTugas(mode);
+        }
+
+        // 3. LOAD MATERI
+        async function loadDataMateri() {
+            const container = document.getElementById('materiListContainer');
+            try {
+                const q = query(collection(db, "materi"), orderBy("dibuat_pada", "desc"));
+                const snap = await getDocs(q);
+
+                container.innerHTML = "";
+                if(snap.empty) {
+                    container.innerHTML = `<div class="loading-state">Belum ada materi pelajaran.</div>`;
+                    return;
+                }
+
+                snap.forEach(doc => {
+                    const data = doc.data();
+                    // FIX: Menggunakan class 'badge-material' dan 'btn-download-material'
+                    const card = `
+                        <div class="task-card border-orange">
+                            <div class="task-icon bg-orange" style="color:#fff;"><i class="fas fa-file-pdf"></i></div>
+                            <div class="task-content">
+                                <div class="task-header"><span class="subject-name">${data.mata_pelajaran}</span> <span class="deadline-badge badge-material">Materi Belajar</span></div>
+                                <h4>${data.judul}</h4>
+                                <p>${data.deskripsi || '-'}</p>
+                            </div>
+                            <div class="task-action">
+                                <a href="${data.link_materi}" target="_blank" class="btn-upload btn-download-material">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        window.gantiTabUtama = function(tab) {
+            const pTugas = document.getElementById('panelTugas');
+            const pMateri = document.getElementById('panelMateri');
+            const bTugas = document.getElementById('tabBtnTugas');
+            const bMateri = document.getElementById('tabBtnMateri');
+
+            if(tab === 'tugas'){
+                pTugas.classList.remove('hidden');
+                pMateri.classList.add('hidden');
+                bTugas.classList.add('active');
+                bMateri.classList.remove('active');
+            } else {
+                pTugas.classList.add('hidden');
+                pMateri.classList.remove('hidden');
+                bTugas.classList.remove('active');
+                bMateri.classList.add('active');
+            }
+        }
+
+        document.getElementById('formUpload').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.querySelector('.btn-simpan');
+            btn.innerHTML = 'Kirim...'; btn.disabled = true;
+
+            try {
+                await addDoc(collection(db, "pengumpulan"), {
+                    id_tugas: document.getElementById('tugasIdHidden').value,
+                    uid_siswa: currentUser.uid,
+                    nama_siswa: localStorage.getItem('userName'),
+                    link_tugas: document.getElementById('linkTugas').value,
+                    catatan: document.getElementById('catatanSiswa').value,
+                    waktu_kumpul: Timestamp.now(),
+                    nilai: 0
+                });
+                alert("Berhasil dikumpulkan!");
+                tutupModal();
+                loadDataTugas(); 
+            } catch (e) { alert("Gagal kirim."); } 
+            finally { btn.innerHTML = 'Kirim'; btn.disabled = false; }
+        });
+
+        window.bukaModal = function(id, judul) {
+            document.getElementById('modalUpload').classList.remove('hidden');
+            document.getElementById('tugasIdHidden').value = id;
+            document.getElementById('modalJudulTugas').innerText = judul;
+        }
+        window.tutupModal = function() {
+    const modal = document.getElementById('modalUpload');
+    modal.classList.add('hidden'); // Menambahkan class hidden
+    document.getElementById('formUpload').reset(); // Reset form biar bersih
+}
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

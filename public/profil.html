@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Pengguna - SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-id-card"></i></div>
+            <div class="sidebar-brand"><h4>Akun Saya</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu"><ul id="dynamicMenu"></ul></nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p id="userRoleDisplay">...</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="profile-layout">
+            <div class="profile-sidebar-card">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                    <button class="btn-edit-foto" aria-label="Ganti Foto Profil">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                </div>
+                <h3 id="profileName">...</h3>
+                <p id="profileEmail">...</p>
+                <div class="profile-badges"><span class="badge-role" id="badgeRole">...</span></div>
+            </div>
+
+            <div class="profile-form-card">
+                <div class="tabs">
+                    <button class="tab-btn active" id="btnTabBiodata" onclick="switchTab('biodata')">Biodata Diri</button>
+                    <button class="tab-btn" id="btnTabKeamanan" onclick="switchTab('keamanan')">Keamanan</button>
+                </div>
+
+                <form id="formProfil">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="namaLengkap">Nama Lengkap</label>
+                            <input type="text" id="namaLengkap" class="form-input" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="nomorHP">Nomor WhatsApp</label>
+                            <input type="tel" id="nomorHP" class="form-input" placeholder="0812...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="alamat">Alamat Domisili</label>
+                        <textarea id="alamat" class="form-input" rows="3"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-simpan"><i class="fas fa-save"></i> Simpan Profil</button>
+                    </div>
+                </form>
+
+                <form id="formKeamanan" class="hidden">
+                    <div class="form-group">
+                        <label for="newPassword">Password Baru</label>
+                        <input type="password" id="newPassword" class="form-input" placeholder="Minimal 6 karakter" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Konfirmasi Password Baru</label>
+                        <input type="password" id="confirmPassword" class="form-input" placeholder="Ketik ulang password" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-simpan btn-red"><i class="fas fa-lock"></i> Ganti Password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    document.getElementById('userNameDisplay').innerText = data.nama;
+                    document.getElementById('profileName').innerText = data.nama;
+                    document.getElementById('profileEmail').innerText = user.email;
+                    document.getElementById('namaLengkap').value = data.nama;
+                    document.getElementById('userRoleDisplay').innerText = data.role.toUpperCase();
+                    document.getElementById('badgeRole').innerText = data.role;
+
+                    const menuContainer = document.getElementById('dynamicMenu');
+                    let menuHTML = '';
+
+                    if (data.role === 'guru') {
+                        menuHTML = `
+                            <li><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                            <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+                            <li><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+                            <li><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Buat Tugas</span></a></li>
+                            <li class="active"><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+                        `;
+                        document.querySelector('.user-icon-circle').style.background = '#e1f5fe';
+                        document.querySelector('.user-icon-circle').style.color = '#0288d1';
+                    } else {
+                        menuHTML = `
+                            <li><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                            <li><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                            <li><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                            
+                            <li class="active"><a href="profil.html"><i class="fas fa-user-cog"></i> <span>Profil</span></a></li>
+                        `;
+                    }
+                    menuContainer.innerHTML = menuHTML;
+                }
+            } else { window.location.href = "index.html"; }
+        });
+
+        // --- FUNGSI GANTI TAB (UPDATE LOGIC) ---
+        window.switchTab = function(tabName) {
+            const formBio = document.getElementById('formProfil');
+            const formSec = document.getElementById('formKeamanan');
+            const btnBio = document.getElementById('btnTabBiodata');
+            const btnSec = document.getElementById('btnTabKeamanan');
+
+            if(tabName === 'biodata'){
+                // Gunakan classList, bukan style.display
+                formBio.classList.remove('hidden');
+                formSec.classList.add('hidden');
+                btnBio.classList.add('active');
+                btnSec.classList.remove('active');
+            } else {
+                formBio.classList.add('hidden');
+                formSec.classList.remove('hidden');
+                btnBio.classList.remove('active');
+                btnSec.classList.add('active');
+            }
+        }
+
+        document.getElementById('formKeamanan').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const p1 = document.getElementById('newPassword').value;
+            const p2 = document.getElementById('confirmPassword').value;
+
+            if(p1 !== p2) { alert("Konfirmasi password tidak sama!"); return; }
+            if(p1.length < 6) { alert("Password minimal 6 karakter"); return; }
+
+            try {
+                await updatePassword(currentUser, p1);
+                alert("Password berhasil diubah! Silakan login ulang.");
+                await signOut(auth);
+                window.location.href = "index.html";
+            } catch (error) {
+                console.error(error);
+                alert("Gagal mengubah password. Login ulang dan coba lagi.");
+            }
+        });
+
+        document.getElementById('formProfil').addEventListener('submit', (e) => { e.preventDefault(); alert("Profil disimpan (Simulasi)."); });
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

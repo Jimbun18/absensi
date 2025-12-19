@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Belajar - SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-university"></i></div>
+            <div class="sidebar-brand"><h4>SMK YP3I</h4><p>Academic System</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li class="active"><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                <li><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                <li><a href="kuis-siswa.html"><i class="fas fa-laptop-code"></i> <span>Kuis & Ujian</span></a></li>
+                <li><a href="nilai-siswa.html"><i class="fas fa-chart-bar"></i> <span>Nilai Siswa</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-cog"></i> <span>Profil</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p>Siswa</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Jadwal Pelajaran Minggu Ini</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <p class="mb-20 subtitle"><i class="fas fa-info-circle"></i> Absen hanya bisa dilakukan jika Guru sudah membuka kelas.</p>
+
+        <div class="jadwal-grid">
+            
+            <div class="card-mapel color-1">
+                <div class="card-header"><span>Senin • 07:30 - 09:30</span> <i class="fas fa-praying-hands"></i></div>
+                <h3>Pendidikan Agama</h3>
+                <p>Pak Ust. Ahmad</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Pendidikan Agama" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+            <div class="card-mapel color-1">
+                <div class="card-header"><span>Senin • 10:00 - 12:00</span> <i class="fas fa-flag"></i></div>
+                <h3>Pancasila</h3>
+                <p>Bu Rini</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Pancasila" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+
+            <div class="card-mapel color-2">
+                <div class="card-header"><span>Selasa • 07:30 - 09:30</span> <i class="fas fa-language"></i></div>
+                <h3>Bahasa Indonesia</h3>
+                <p>Bu Sinta</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Bahasa Indonesia" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+            <div class="card-mapel color-2">
+                <div class="card-header"><span>Selasa • 10:00 - 12:00</span> <i class="fas fa-calculator"></i></div>
+                <h3>Matematika</h3>
+                <p>Pak Budi</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Matematika" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+
+            <div class="card-mapel color-3">
+                <div class="card-header"><span>Rabu • 07:30 - 09:30</span> <i class="fas fa-landmark"></i></div>
+                <h3>Sejarah Indonesia</h3>
+                <p>Pak Joyo</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Sejarah Indonesia" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+            <div class="card-mapel color-3">
+                <div class="card-header"><span>Rabu • 10:00 - 12:00</span> <i class="fas fa-atom"></i></div>
+                <h3>Fisika</h3>
+                <p>Bu Einstein</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Fisika" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+
+            <div class="card-mapel color-4">
+                <div class="card-header"><span>Kamis • 07:30 - 09:30</span> <i class="fas fa-flask"></i></div>
+                <h3>Kimia</h3>
+                <p>Pak Atom</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Kimia" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+            <div class="card-mapel color-4">
+                <div class="card-header"><span>Kamis • 10:00 - 12:00</span> <i class="fas fa-laptop-code"></i></div>
+                <h3>Informatika</h3>
+                <p>Pak Fatah</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Informatika" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+
+            <div class="card-mapel color-1">
+                <div class="card-header"><span>Jumat • 08:00 - 11:00</span> <i class="fas fa-network-wired"></i></div>
+                <h3>Simulasi & Kom. Digital</h3>
+                <p>Bu Maya</p>
+                <div class="card-footer">
+                    <button class="btn-absen" data-mapel="Simulasi dan Komunikasi Digital" onclick="prosesAbsen(this)">Masuk Kelas</button>
+                </div>
+            </div>
+
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, addDoc, query, where, getDocs, getDoc, doc, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userNameDisplay').innerText = localStorage.getItem('userName') || user.email;
+                cekStatusAbsensiHarian(user.uid);
+            } else { window.location.href = "index.html"; }
+        });
+
+        // FUNGSI ABSEN (MODE FIX: Validasi Guru + Bypass Jam untuk Testing)
+        window.prosesAbsen = async function(btnElement) {
+            if(!currentUser) return;
+            
+            const mapel = btnElement.getAttribute('data-mapel');
+            const originalText = btnElement.innerText;
+            btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cek...';
+            btnElement.disabled = true;
+
+            try {
+                // 1. VALIDASI GURU (WAJIB)
+                // Mengecek apakah Guru (Pak Fatah) sudah klik "Buka Kelas" di panelnya
+                const statusRef = doc(db, "status_kelas", mapel);
+                const statusSnap = await getDoc(statusRef);
+
+                if (!statusSnap.exists() || statusSnap.data().aktif !== true) {
+                    throw new Error("Guru belum membuka absensi! Silakan tunggu instruksi.");
+                }
+
+                // 2. SIMPAN ABSEN
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const hariIniStr = new Date().toLocaleDateString('id-ID', options);
+
+                await addDoc(collection(db, "absensi"), {
+                    uid_siswa: currentUser.uid,
+                    nama_siswa: localStorage.getItem('userName'),
+                    mata_pelajaran: mapel,
+                    tanggal: hariIniStr,
+                    waktu_absen: Timestamp.now(),
+                    status: "Hadir"
+                });
+
+                alert(`Berhasil! Anda hadir di kelas ${mapel}.`);
+                btnElement.innerHTML = '<i class="fas fa-check"></i> Sudah Hadir';
+                btnElement.style.backgroundColor = "#00b894";
+
+            } catch (error) {
+                console.error(error);
+                alert(error.message);
+                btnElement.innerHTML = originalText;
+                btnElement.disabled = false;
+            }
+        }
+
+        // Cek status agar tombol tetap hijau jika di-refresh
+        async function cekStatusAbsensiHarian(uid) {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const hariIniStr = new Date().toLocaleDateString('id-ID', options);
+            const q = query(collection(db, "absensi"), where("uid_siswa", "==", uid), where("tanggal", "==", hariIniStr));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                const tombol = document.querySelector(`button[data-mapel="${data.mata_pelajaran}"]`);
+                if(tombol){
+                    tombol.innerHTML = '<i class="fas fa-check"></i> Sudah Hadir';
+                    tombol.disabled = true;
+                    tombol.style.backgroundColor = "#00b894";
+                }
+            });
+        }
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

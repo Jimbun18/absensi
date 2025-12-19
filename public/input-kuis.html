@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buat Kuis Baru - Panel Guru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div class="sidebar-brand"><h4>Panel Guru</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+                <li><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Posting Tugas/Materi</span></a></li>
+                <li class="active"><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+                <li><a href="hasil-kuis.html"><i class="fas fa-chart-line"></i> <span>Hasil Ujian</span></a></li>
+                <li><a href="rekap-tugas.html"><i class="fas fa-clipboard-check"></i> <span>Periksa Tugas</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="guruNameDisplay">Loading...</h5><p>Guru Pengajar</p></div>
+                <div class="user-icon-circle guru-theme"><i class="fas fa-user-tie"></i></div>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div class="form-title">
+                <h3><i class="fas fa-laptop-code"></i> Buat Kuis / Ujian Baru</h3>
+                <p>Isi detail kuis, atur jadwal mulai & selesai, serta input soal.</p>
+            </div>
+
+            <form id="formKuis">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="judulKuis">Judul Kuis</label>
+                        <input type="text" id="judulKuis" class="form-input" placeholder="Contoh: Ulangan Harian 1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="mapelKuis">Mata Pelajaran</label>
+                        <select id="mapelKuis" class="form-input" required>
+                            <option value="Pemrograman Web">Pemrograman Web</option>
+                            <option value="Basis Data">Basis Data</option>
+                            <option value="PBO Java">PBO Java</option>
+                            <option value="Desain Grafis">Desain Grafis</option>
+                            <option value="Mobile Programming">Mobile Programming</option>
+                            <option value="Cloud Computing">Cloud Computing</option>
+                            <option value="Keamanan Siber">Keamanan Siber</option>
+                            <option value="Pemrograman Dasar">Pemrograman Dasar</option>
+                            <option value="Desain UI/UX">Desain UI/UX</option>
+                            <option value="Produk Kreatif">Produk Kreatif</option>
+                            <option value="Internet of Things">Internet of Things</option>
+                            <option value="Pendidikan Agama">Pendidikan Agama</option>
+                            <option value="Pancasila">Pancasila</option>
+                            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                            <option value="Matematika">Matematika</option>
+                            <option value="Sejarah Indonesia">Sejarah Indonesia</option>
+                            <option value="Fisika">Fisika</option>
+                            <option value="Kimia">Kimia</option>
+                            <option value="Informatika">Informatika</option>
+                            <option value="Simulasi dan Komunikasi Digital">Simulasi dan Komunikasi Digital</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kelasKuis">Target Kelas</label>
+                        <select id="kelasKuis" class="form-input" required>
+                            <option value="X RPL 1">X RPL 1</option>
+                            </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="durasiKuis">Durasi Pengerjaan (Menit)</label>
+                        <input type="number" id="durasiKuis" class="form-input" placeholder="Contoh: 60" required>
+                    </div>
+                </div>
+
+                <div class="form-row" style="background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #eee;">
+                    <div class="form-group">
+                        <label for="waktuMulai" style="color: #27ae60; font-weight: bold;">Waktu Mulai (Buka)</label>
+                        <input type="datetime-local" id="waktuMulai" class="form-input" required>
+                        <small style="color:#666">Siswa baru bisa masuk setelah jam ini.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="waktuSelesai" style="color: #c0392b; font-weight: bold;">Waktu Selesai (Tutup)</label>
+                        <input type="datetime-local" id="waktuSelesai" class="form-input" required>
+                        <small style="color:#666">Siswa TIDAK BISA masuk setelah jam ini.</small>
+                    </div>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+                <div id="questionsContainer"></div>
+
+                <button type="button" class="btn-add-question mb-20" onclick="tambahPertanyaanUI()">
+                    <i class="fas fa-plus"></i> Tambah Pertanyaan
+                </button>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="window.history.back()">Batal</button>
+                    <button type="submit" id="btnSimpan" class="btn-submit"><i class="fas fa-save"></i> Terbitkan Kuis</button>
+                </div>
+            </form>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, collection, addDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let questionCount = 0;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                if(docSnap.exists()){ document.getElementById('guruNameDisplay').innerText = docSnap.data().nama; }
+            } else { window.location.href = "index.html"; }
+        });
+
+        window.tambahPertanyaanUI = function() {
+            questionCount++;
+            const container = document.getElementById('questionsContainer');
+            
+            const div = document.createElement('div');
+            div.className = 'question-box'; 
+            div.id = `q_box_${questionCount}`;
+            
+            div.innerHTML = `
+                <div class="question-header">
+                    <h4>Soal No. ${questionCount}</h4>
+                    <button type="button" class="btn-delete-q" onclick="hapusPertanyaan(${questionCount})" aria-label="Hapus Soal"><i class="fas fa-trash"></i></button>
+                </div>
+                <div class="form-group">
+                    <label>Pertanyaan</label>
+                    <textarea class="form-input q-text" rows="2" placeholder="Tulis pertanyaan di sini..." required></textarea>
+                </div>
+                <div class="options-grid">
+                    <div class="input-group-sm"><span class="opt-label">A</span><input type="text" class="form-input opt-a" placeholder="Pilihan A" required></div>
+                    <div class="input-group-sm"><span class="opt-label">B</span><input type="text" class="form-input opt-b" placeholder="Pilihan B" required></div>
+                    <div class="input-group-sm"><span class="opt-label">C</span><input type="text" class="form-input opt-c" placeholder="Pilihan C" required></div>
+                    <div class="input-group-sm"><span class="opt-label">D</span><input type="text" class="form-input opt-d" placeholder="Pilihan D" required></div>
+                </div>
+                <div class="form-group mt-15">
+                    <label>Kunci Jawaban Benar:</label>
+                    <select class="form-input correct-ans" required>
+                        <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                    </select>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        window.hapusPertanyaan = function(id) {
+            const el = document.getElementById(`q_box_${id}`);
+            if(el) el.remove();
+        }
+
+        tambahPertanyaanUI();
+
+        document.getElementById('formKuis').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSimpan');
+            btn.innerHTML = 'Menyimpan...'; btn.disabled = true;
+
+            // Validasi Jadwal
+            const start = document.getElementById('waktuMulai').value;
+            const end = document.getElementById('waktuSelesai').value;
+            
+            if(new Date(end) <= new Date(start)) {
+                alert("Waktu Selesai harus lebih akhir dari Waktu Mulai!");
+                btn.innerHTML = '<i class="fas fa-save"></i> Terbitkan Kuis';
+                btn.disabled = false;
+                return;
+            }
+
+            const questions = [];
+            document.querySelectorAll('.question-box').forEach(box => {
+                questions.push({
+                    pertanyaan: box.querySelector('.q-text').value,
+                    opsiA: box.querySelector('.opt-a').value,
+                    opsiB: box.querySelector('.opt-b').value,
+                    opsiC: box.querySelector('.opt-c').value,
+                    opsiD: box.querySelector('.opt-d').value,
+                    jawabanBenar: box.querySelector('.correct-ans').value
+                });
+            });
+
+            if(questions.length === 0) {
+                alert("Minimal buat 1 soal!");
+                btn.innerHTML = '<i class="fas fa-save"></i> Terbitkan Kuis';
+                btn.disabled = false; return;
+            }
+
+            try {
+                // UPDATE: Simpan field 'waktu_mulai' DAN 'waktu_selesai'
+                await addDoc(collection(db, "kuis"), {
+                    judul: document.getElementById('judulKuis').value,
+                    mata_pelajaran: document.getElementById('mapelKuis').value,
+                    kelas: document.getElementById('kelasKuis').value,
+                    waktu_mulai: start, 
+                    waktu_selesai: end, // <-- FIELD BARU
+                    durasi: parseInt(document.getElementById('durasiKuis').value),
+                    daftar_soal: questions,
+                    guru: document.getElementById('guruNameDisplay').innerText,
+                    dibuat_pada: Timestamp.now()
+                });
+
+                alert("Kuis berhasil diterbitkan!");
+                window.location.href = "dashboard-guru.html";
+            } catch (error) {
+                console.error(error);
+                alert("Gagal menyimpan kuis.");
+                btn.innerHTML = '<i class="fas fa-save"></i> Terbitkan Kuis';
+                btn.disabled = false;
+            }
+        });
+
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

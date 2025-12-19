@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Online - Siswa SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-university"></i></div>
+            <div class="sidebar-brand"><h4>SMK YP3I</h4><p>Academic System</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                <li><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                <li class="active"><a href="kuis-siswa.html"><i class="fas fa-laptop-code"></i> <span>Kuis & Ujian</span></a></li>
+                <li><a href="nilai-siswa.html"><i class="fas fa-chart-bar"></i> <span>Nilai Siswa</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p>Siswa</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Daftar Ujian & Kuis</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="task-list" id="quizListContainer">
+            <div class="loading-state"><i class="fas fa-spinner fa-spin"></i> Memuat daftar ujian...</div>
+        </div>
+    </main>
+
+    <div id="cbtMode" class="cbt-overlay hidden">
+        <div class="cbt-header">
+            <div class="cbt-info">
+                <h4 id="cbtJudul">...</h4>
+                <p id="cbtMapel">...</p>
+            </div>
+            <div class="cbt-timer">
+                <span>Sisa Waktu</span>
+                <h3 id="timerDisplay">00:00</h3>
+            </div>
+        </div>
+        <div class="cbt-body">
+            <form id="formUjian">
+                <div id="soalContainer"></div>
+                <div class="cbt-footer">
+                    <button type="submit" class="btn-submit-exam"><i class="fas fa-check-circle"></i> Kirim Jawaban</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, getDocs, doc, getDoc, addDoc, query, where, orderBy, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let currentUser = null;
+        let currentQuizData = null;
+        let timerInterval = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userNameDisplay').innerText = localStorage.getItem('userName') || user.email;
+                loadDaftarKuis();
+            } else { window.location.href = "index.html"; }
+        });
+
+        async function loadDaftarKuis() {
+            const container = document.getElementById('quizListContainer');
+            try {
+                const qKuis = query(collection(db, "kuis"), orderBy("dibuat_pada", "desc"));
+                const snapKuis = await getDocs(qKuis);
+
+                const qHasil = query(collection(db, "hasil_kuis"), where("uid_siswa", "==", currentUser.uid));
+                const snapHasil = await getDocs(qHasil);
+                
+                const riwayatNilai = {};
+                snapHasil.forEach(doc => { riwayatNilai[doc.data().id_kuis] = doc.data().nilai; });
+
+                container.innerHTML = "";
+                if (snapKuis.empty) {
+                    container.innerHTML = `<div class="loading-state">Belum ada ujian tersedia.</div>`;
+                    return;
+                }
+
+                snapKuis.forEach(doc => {
+                    const data = doc.data();
+                    const idKuis = doc.id;
+                    const nilai = riwayatNilai[idKuis]; 
+
+                    // LOGIKA WAKTU (MULAI & SELESAI)
+                    const waktuMulai = new Date(data.waktu_mulai);
+                    // Handle jika data lama belum ada waktu_selesai (default 1 hari setelah mulai agar tidak error)
+                    const waktuSelesai = data.waktu_selesai ? new Date(data.waktu_selesai) : new Date(waktuMulai.getTime() + 86400000); 
+                    const sekarang = new Date();
+
+                    const options = {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'};
+                    const jadwalStr = waktuMulai.toLocaleDateString('id-ID', options);
+                    const tutupStr = waktuSelesai.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+
+                    let statusBadge, btnAction, borderClass;
+
+                    if (nilai !== undefined) {
+                        // SUDAH DIKERJAKAN
+                        borderClass = "border-green";
+                        statusBadge = `<span class="deadline-badge text-green">Nilai: ${nilai}</span>`;
+                        btnAction = `<button class="btn-detail" disabled>Selesai</button>`;
+                    } else if (sekarang > waktuSelesai) {
+                        // SUDAH BERAKHIR / TELAT (NEW LOGIC)
+                        borderClass = "border-red";
+                        statusBadge = `<span class="deadline-badge text-red">Ditutup: ${tutupStr}</span>`;
+                        btnAction = `<button class="btn-detail" disabled style="background:#e74c3c; cursor:not-allowed;">Waktu Habis</button>`;
+                    } else if (sekarang < waktuMulai) {
+                        // BELUM DIMULAI
+                        borderClass = "border-orange";
+                        statusBadge = `<span class="deadline-badge" style="background:#fff3e0; color:#e67e22;">Jadwal: ${jadwalStr}</span>`;
+                        btnAction = `<button class="btn-detail" disabled style="cursor:not-allowed; opacity:0.6;">Belum Mulai</button>`;
+                    } else {
+                        // SEDANG BERLANGSUNG (BISA MASUK)
+                        borderClass = "border-blue";
+                        statusBadge = `<span class="deadline-badge text-blue">Selesai: ${tutupStr}</span>`;
+                        btnAction = `<button class="btn-upload" onclick="mulaiUjian('${idKuis}')">Mulai Ujian</button>`;
+                    }
+
+                    const card = `
+                        <div class="task-card ${borderClass}">
+                            <div class="task-icon bg-blue-light"><i class="fas fa-file-alt"></i></div>
+                            <div class="task-content">
+                                <div class="task-header"><span class="subject-name">${data.mata_pelajaran}</span> ${statusBadge}</div>
+                                <h4>${data.judul}</h4>
+                                <p>Kelas: ${data.kelas} | Soal: ${data.daftar_soal.length} Butir</p>
+                            </div>
+                            <div class="task-action">${btnAction}</div>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+
+            } catch (e) { console.error(e); }
+        }
+
+        window.mulaiUjian = async function(idKuis) {
+            if(!confirm("Siap mulai? Waktu akan berjalan otomatis.")) return;
+
+            const docRef = doc(db, "kuis", idKuis);
+            const docSnap = await getDoc(docRef);
+            
+            if(!docSnap.exists()) return;
+            currentQuizData = { id: idKuis, ...docSnap.data() };
+
+            // CEK LAGI (Double Check) agar tidak curang inspect element
+            const sekarang = new Date();
+            const waktuSelesai = currentQuizData.waktu_selesai ? new Date(currentQuizData.waktu_selesai) : new Date(new Date().getTime() + 999999);
+            
+            if(sekarang > waktuSelesai) {
+                alert("Maaf, waktu ujian sudah berakhir!");
+                window.location.reload();
+                return;
+            }
+
+            document.getElementById('cbtMode').classList.remove('hidden');
+            document.getElementById('sidebar').style.display = 'none'; 
+            document.getElementById('cbtJudul').innerText = currentQuizData.judul;
+            document.getElementById('cbtMapel').innerText = currentQuizData.mata_pelajaran;
+
+            renderSoal(currentQuizData.daftar_soal);
+            startTimer(currentQuizData.durasi);
+        }
+
+        function renderSoal(soalList) {
+            const container = document.getElementById('soalContainer');
+            container.innerHTML = "";
+
+            soalList.forEach((soal, index) => {
+                const no = index + 1;
+                const html = `
+                    <div class="cbt-question-card">
+                        <div class="q-number">Soal ${no}</div>
+                        <p class="q-text">${soal.pertanyaan}</p>
+                        <div class="q-options">
+                            <label class="q-option"><input type="radio" name="jawaban_${index}" value="A"><span class="opt-text">A. ${soal.opsiA}</span></label>
+                            <label class="q-option"><input type="radio" name="jawaban_${index}" value="B"><span class="opt-text">B. ${soal.opsiB}</span></label>
+                            <label class="q-option"><input type="radio" name="jawaban_${index}" value="C"><span class="opt-text">C. ${soal.opsiC}</span></label>
+                            <label class="q-option"><input type="radio" name="jawaban_${index}" value="D"><span class="opt-text">D. ${soal.opsiD}</span></label>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function startTimer(menit) {
+            let waktuDetik = menit * 60;
+            const display = document.getElementById('timerDisplay');
+
+            timerInterval = setInterval(() => {
+                const m = Math.floor(waktuDetik / 60);
+                const s = waktuDetik % 60;
+                display.innerText = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+
+                if (waktuDetik <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Waktu Habis! Jawaban dikirim.");
+                    submitJawaban(true); 
+                }
+                waktuDetik--;
+            }, 1000);
+        }
+
+        document.getElementById('formUjian').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if(confirm("Kumpulkan jawaban?")) { submitJawaban(false); }
+        });
+
+        async function submitJawaban(isAuto) {
+            clearInterval(timerInterval); 
+            let benar = 0;
+            const totalSoal = currentQuizData.daftar_soal.length;
+            const listSoal = currentQuizData.daftar_soal;
+
+            listSoal.forEach((soal, index) => {
+                const selected = document.querySelector(`input[name="jawaban_${index}"]:checked`);
+                const jawabanUser = selected ? selected.value : "";
+                if (jawabanUser === soal.jawabanBenar) { benar++; }
+            });
+
+            const nilaiAkhir = Math.round((benar / totalSoal) * 100);
+
+            try {
+                await addDoc(collection(db, "hasil_kuis"), {
+                    id_kuis: currentQuizData.id,
+                    uid_siswa: currentUser.uid,
+                    nama_siswa: localStorage.getItem('userName'),
+                    judul_kuis: currentQuizData.judul,
+                    mata_pelajaran: currentQuizData.mata_pelajaran,
+                    benar: benar,
+                    total_soal: totalSoal,
+                    nilai: nilaiAkhir,
+                    waktu_submit: Timestamp.now()
+                });
+                alert(`Selesai! Nilai: ${nilaiAkhir}`);
+                window.location.reload(); 
+            } catch (error) {
+                console.error(error);
+                alert("Gagal kirim jawaban.");
+            }
+        }
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.getElementById('mainContent').classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+        window.mulaiUjian = mulaiUjian;
+    </script>
+</body>
+</html>

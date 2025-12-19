@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Guru - SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div class="sidebar-brand"><h4>Panel Guru</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li class="active"><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+                <li><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Posting Tugas/Materi</span></a></li>
+                <li><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+                <li><a href="hasil-kuis.html"><i class="fas fa-chart-line"></i> <span>Hasil Ujian</span></a></li>
+                <li><a href="rekap-tugas.html"><i class="fas fa-clipboard-check"></i> <span>Periksa Tugas</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="guruNameDisplay">Loading...</h5><p>Guru Pengajar</p></div>
+                <div class="user-icon-circle guru-theme"><i class="fas fa-user-tie"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Ringkasan Akademik</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card border-blue">
+                <div class="stat-icon bg-blue-light text-blue"><i class="fas fa-user-graduate"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalSiswa">0</h3>
+                    <p>Total Siswa</p>
+                </div>
+            </div>
+            <div class="stat-card border-orange">
+                <div class="stat-icon bg-orange-light text-orange"><i class="fas fa-book"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalMapel">9</h3>
+                    <p>Mata Pelajaran</p>
+                </div>
+            </div>
+            <div class="stat-card border-green">
+                <div class="stat-icon bg-green-light text-green"><i class="fas fa-chalkboard"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalKelas">2</h3>
+                    <p>Kelas Diampu</p>
+                </div>
+            </div>
+            <div class="stat-card border-purple">
+                <div class="stat-icon bg-purple-light text-purple"><i class="fas fa-clock"></i></div>
+                <div class="stat-info">
+                    <h3>24</h3>
+                    <p>Jam Mengajar</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title mt-20">
+            <h3>Jadwal Hari Ini</h3>
+            <a href="jadwal-guru.html" class="btn-detail" style="text-decoration:none;">Lihat Semua</a>
+        </div>
+
+        <div class="task-list" id="jadwalHariIniContainer">
+            <div class="loading-state">Memuat jadwal...</div>
+        </div>
+
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        // Import getCountFromServer untuk menghitung total dokumen dengan cepat
+        import { doc, getDoc, collection, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                
+                if(docSnap.exists()){ 
+                    const data = docSnap.data();
+                    if (data.role !== 'guru') { window.location.href = "dashboard.html"; } // Proteksi
+                    document.getElementById('guruNameDisplay').innerText = data.nama;
+                    
+                    loadStatistikRealtime();
+                    loadPreviewJadwal();
+                }
+            } else { window.location.href = "index.html"; }
+        });
+
+        // 1. HITUNG DATA STATISTIK DARI DATABASE
+        async function loadStatistikRealtime() {
+            try {
+                // Hitung Jumlah Siswa (Query ke koleksi users dimana role = siswa)
+                const qSiswa = query(collection(db, "users"), where("role", "==", "siswa"));
+                const snapSiswa = await getCountFromServer(qSiswa);
+                
+                // Tampilkan hasil hitungan
+                document.getElementById('totalSiswa').innerText = snapSiswa.data().count;
+
+                // Total Mapel (Kita set 9 sesuai jadwal baru)
+                document.getElementById('totalMapel').innerText = "9";
+                
+                // Total Kelas (Kita set 2: X RPL 1 & XI RPL 2)
+                document.getElementById('totalKelas').innerText = "2";
+
+            } catch (error) {
+                console.error("Gagal memuat statistik:", error);
+            }
+        }
+
+        // 2. PREVIEW JADWAL SEDERHANA (Client Side Logic)
+        function loadPreviewJadwal() {
+            const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+            const container = document.getElementById('jadwalHariIniContainer');
+            
+            // Database Jadwal Sederhana (Manual Array)
+            const jadwalDb = {
+                'Senin': [
+                    { mapel: 'Pendidikan Agama', jam: '07:30 - 09:30', kelas: 'X RPL 1' },
+                    { mapel: 'Pancasila', jam: '10:00 - 12:00', kelas: 'X RPL 1' }
+                ],
+                'Selasa': [
+                    { mapel: 'Bahasa Indonesia', jam: '07:30 - 09:30', kelas: 'X RPL 1' },
+                    { mapel: 'Matematika', jam: '10:00 - 12:00', kelas: 'X RPL 1' }
+                ],
+                'Rabu': [
+                    { mapel: 'Sejarah Indonesia', jam: '07:30 - 09:30', kelas: 'X RPL 1' },
+                    { mapel: 'Fisika', jam: '10:00 - 12:00', kelas: 'X RPL 1' }
+                ],
+                'Kamis': [
+                    { mapel: 'Kimia', jam: '07:30 - 09:30', kelas: 'X RPL 1' },
+                    { mapel: 'Informatika', jam: '10:00 - 12:00', kelas: 'X RPL 1' }
+                ],
+                'Jumat': [
+                    { mapel: 'Simulasi & Kom. Digital', jam: '08:00 - 11:00', kelas: 'X RPL 1' }
+                ]
+            };
+
+            const jadwalHari = jadwalDb[hariIni];
+
+            container.innerHTML = "";
+            if (!jadwalHari) {
+                container.innerHTML = `<div class="loading-state">Tidak ada jadwal mengajar hari ini (${hariIni}).</div>`;
+                return;
+            }
+
+            jadwalHari.forEach(item => {
+                const card = `
+                    <div class="task-card border-blue">
+                        <div class="task-icon bg-blue-light"><i class="fas fa-calendar-day"></i></div>
+                        <div class="task-content">
+                            <div class="task-header"><span class="subject-name">${item.kelas}</span> <span class="deadline-badge text-blue">${item.jam}</span></div>
+                            <h4>${item.mapel}</h4>
+                        </div>
+                        <div class="task-action">
+                            <a href="jadwal-guru.html" class="btn-upload">Buka</a>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

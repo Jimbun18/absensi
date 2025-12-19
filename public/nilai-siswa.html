@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transkrip Nilai - Siswa SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-university"></i></div>
+            <div class="sidebar-brand"><h4>SMK YP3I</h4><p>Academic System</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                <li><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                <li><a href="kuis-siswa.html"><i class="fas fa-laptop-code"></i> <span>Kuis & Ujian</span></a></li>
+                <li class="active"><a href="nilai-siswa.html"><i class="fas fa-chart-bar"></i> <span>Nilai Siswa</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-cog"></i> <span>Profil</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p>Siswa</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Rekap Nilai Akademik</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="stats-grid mb-20">
+            <div class="stat-card">
+                <div class="stat-icon bg-green-light text-green"><i class="fas fa-clipboard-check"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalItem">0</h3>
+                    <p>Total Penilaian</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-blue-light text-blue"><i class="fas fa-star"></i></div>
+                <div class="stat-info">
+                    <h3 id="rataRata">0.0</h3>
+                    <p>Rata-Rata Nilai</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="absensi-table">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th>Keterangan Tugas / Ujian</th>
+                        <th>Tanggal</th>
+                        <th>Kategori</th>
+                        <th>Nilai</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelNilai">
+                    <tr><td colspan="5" class="table-message-empty"><i class="fas fa-spinner fa-spin"></i> Memuat data nilai...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('userNameDisplay').innerText = localStorage.getItem('userName') || user.email;
+                loadNilaiGabungan(user.uid);
+            } else { window.location.href = "index.html"; }
+        });
+
+        async function loadNilaiGabungan(uid) {
+            const tabelBody = document.getElementById('tabelNilai');
+            
+            try {
+                // 1. Ambil Nilai TUGAS (yang sudah dinilai > 0)
+                const qTugas = query(collection(db, "pengumpulan"), where("uid_siswa", "==", uid), where("nilai", ">", 0));
+                const snapTugas = await getDocs(qTugas);
+
+                // 2. Ambil Nilai UJIAN / KUIS
+                const qKuis = query(collection(db, "hasil_kuis"), where("uid_siswa", "==", uid));
+                const snapKuis = await getDocs(qKuis);
+
+                const semuaNilai = [];
+
+                // Proses Data Tugas
+                snapTugas.forEach(doc => {
+                    const d = doc.data();
+                    semuaNilai.push({
+                        tipe: "Tugas",
+                        judul: d.catatan ? "Tugas: " + d.catatan : "Tugas Harian", // Mengambil catatan siswa sbg judul sementara
+                        nilai: d.nilai,
+                        waktu: d.waktu_kumpul
+                    });
+                });
+
+                // Proses Data Kuis
+                snapKuis.forEach(doc => {
+                    const d = doc.data();
+                    semuaNilai.push({
+                        tipe: "Ujian CBT",
+                        judul: d.judul_kuis + " (" + d.mata_pelajaran + ")",
+                        nilai: d.nilai,
+                        waktu: d.waktu_submit
+                    });
+                });
+
+                // Urutkan berdasarkan Waktu Terbaru (Descending)
+                semuaNilai.sort((a, b) => b.waktu.toMillis() - a.waktu.toMillis());
+
+                tabelBody.innerHTML = "";
+                if (semuaNilai.length === 0) {
+                    tabelBody.innerHTML = `<tr><td colspan="5" class="table-message-empty">Belum ada nilai yang masuk.</td></tr>`;
+                    document.getElementById('totalItem').innerText = "0";
+                    document.getElementById('rataRata').innerText = "0";
+                    return;
+                }
+
+                let no = 1;
+                let totalNilai = 0;
+
+                semuaNilai.forEach(item => {
+                    totalNilai += item.nilai;
+                    const tanggal = item.waktu.toDate().toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'});
+                    
+                    let badgeClass = "status-pill-green";
+                    if(item.tipe === "Ujian CBT") badgeClass = "status-pill-blue";
+
+                    const row = `
+                        <tr>
+                            <td>${no++}</td>
+                            <td><strong>${item.judul}</strong></td>
+                            <td>${tanggal}</td>
+                            <td><span class="${badgeClass}">${item.tipe}</span></td>
+                            <td><span style="font-weight:bold; font-size:16px;">${item.nilai}</span></td>
+                        </tr>
+                    `;
+                    tabelBody.innerHTML += row;
+                });
+
+                // Update Statistik
+                const rataRata = (totalNilai / semuaNilai.length).toFixed(1);
+                document.getElementById('totalItem').innerText = semuaNilai.length;
+                document.getElementById('rataRata').innerText = rataRata;
+
+            } catch (error) {
+                console.error(error);
+                tabelBody.innerHTML = `<tr><td colspan="5" class="table-message-error">Gagal memuat nilai. (Cek Console)</td></tr>`;
+            }
+        }
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+        
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

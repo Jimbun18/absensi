@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Tambah User Baru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-body">
+
+    <div class="admin-container">
+        <h2 class="admin-header">Tambah User</h2>
+        <form id="registerForm">
+            <label for="email" class="admin-label">Email Login</label>
+            <input type="email" id="email" class="admin-input" placeholder="contoh: guru@smk.id" required>
+            
+            <label for="password" class="admin-label">Password</label>
+            <input type="password" id="password" class="admin-input" placeholder="Minimal 6 karakter" required>
+            
+            <label for="nama" class="admin-label">Nama Lengkap</label>
+            <input type="text" id="nama" class="admin-input" placeholder="Nama User" required>
+            
+            <label for="role" class="admin-label">Role (Peran)</label>
+            <select id="role" class="admin-input">
+                <option value="siswa">Siswa</option>
+                <option value="guru">Guru</option>
+            </select>
+
+            <div id="divKelas">
+                <label for="kelas" class="admin-label">Kelas</label>
+                <select id="kelas" class="admin-input">
+                    <option value="X RPL 1">X RPL 1</option>
+                    </select>
+            </div>
+
+            <button type="submit" class="admin-btn">Buat Akun</button>
+            <div id="pesan" class="alert-msg"></div>
+        </form>
+        
+        <p class="text-center mt-20">
+            <a href="index.html" class="link-back">Kembali ke Login</a>
+        </p>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Tampilkan/Sembunyikan Pilihan Kelas
+        document.getElementById('role').addEventListener('change', function() {
+            const divKelas = document.getElementById('divKelas');
+            if(this.value === 'guru') {
+                // Gunakan class 'hidden' dari style.css agar konsisten
+                divKelas.classList.add('hidden');
+            } else {
+                divKelas.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const nama = document.getElementById('nama').value;
+            const role = document.getElementById('role').value;
+            const kelas = document.getElementById('kelas').value;
+            const pesan = document.getElementById('pesan');
+
+            pesan.innerText = "Memproses...";
+            pesan.className = "alert-msg"; // Reset warna
+
+            try {
+                // 1. Buat Akun Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // 2. Simpan Data Firestore
+                const userData = {
+                    nama: nama,
+                    email: email,
+                    role: role,
+                    createdAt: new Date()
+                };
+
+                if(role === 'siswa') {
+                    userData.kelas = kelas;
+                }
+
+                await setDoc(doc(db, "users", user.uid), userData);
+
+                pesan.className = "alert-msg text-success";
+                pesan.innerText = `Sukses! User ${nama} berhasil dibuat.`;
+                document.getElementById('registerForm').reset();
+
+            } catch (error) {
+                console.error(error);
+                pesan.className = "alert-msg text-danger";
+                pesan.innerText = "Gagal: " + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

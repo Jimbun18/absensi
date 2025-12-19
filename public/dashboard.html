@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Siswa - SMK YP3I</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-university"></i></div>
+            <div class="sidebar-brand"><h4>SMK YP3I</h4><p>Academic System</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li class="active"><a href="dashboard.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal.html"><i class="fas fa-calendar-alt"></i> <span>Jadwal Absensi</span></a></li>
+                <li><a href="tugas-siswa.html"><i class="fas fa-book-open"></i> <span>Materi & Tugas</span></a></li>
+                <li><a href="kuis-siswa.html"><i class="fas fa-laptop-code"></i> <span>Kuis & Ujian</span></a></li>
+                <li><a href="nilai-siswa.html"><i class="fas fa-chart-bar"></i> <span>Nilai Siswa</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-cog"></i> <span>Profil</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="userNameDisplay">Loading...</h5><p>Siswa</p></div>
+                <div class="user-icon-circle"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="section-title">
+            <h3>Statistik Kehadiran</h3>
+            <span class="date-badge" id="todayDate">...</span>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon bg-green-light text-green"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalHadir">0</h3>
+                    <p>Hadir</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-blue-light text-blue"><i class="fas fa-envelope-open-text"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalIzin">0</h3>
+                    <p>Izin</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-yellow-light text-yellow"><i class="fas fa-procedures"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalSakit">0</h3>
+                    <p>Sakit</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-red-light text-red"><i class="fas fa-times-circle"></i></div>
+                <div class="stat-info">
+                    <h3 id="totalAlpha">0</h3>
+                    <p>Alpha</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title mt-20">
+            <h3>Riwayat Absensi Terbaru</h3>
+        </div>
+
+        <div class="table-responsive">
+            <table class="absensi-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Mata Pelajaran</th>
+                        <th>Waktu</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelRiwayat">
+                    <tr><td colspan="4" class="table-message-empty"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        // Update: Import onSnapshot untuk Realtime Listener
+        import { collection, query, where, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('userNameDisplay').innerText = localStorage.getItem('userName') || user.email;
+                loadStatistikRealtime(user.uid);
+            } else { window.location.href = "index.html"; }
+        });
+
+        // FUNGSI REALTIME LISTENER
+        function loadStatistikRealtime(uid) {
+            // Query: Ambil semua absensi milik siswa ini
+            const q = query(collection(db, "absensi"), where("uid_siswa", "==", uid), orderBy("waktu_absen", "desc"));
+            
+            // onSnapshot akan jalan setiap ada perubahan di database
+            onSnapshot(q, (snapshot) => {
+                let hadir = 0, izin = 0, sakit = 0;
+                
+                const tabelBody = document.getElementById('tabelRiwayat');
+                tabelBody.innerHTML = "";
+
+                if(snapshot.empty){
+                    tabelBody.innerHTML = `<tr><td colspan="4" class="table-message-empty">Belum ada riwayat absensi.</td></tr>`;
+                }
+
+                let counter = 0;
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    
+                    // 1. Hitung Statistik
+                    if(data.status === 'Hadir') hadir++;
+                    else if(data.status === 'Izin') izin++;
+                    else if(data.status === 'Sakit') sakit++;
+
+                    // 2. Tampilkan 5 Riwayat Teratas di Tabel
+                    if(counter < 5) {
+                        const tanggal = data.waktu_absen.toDate().toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+                        const jam = data.waktu_absen.toDate().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+                        
+                        // Warna badge status
+                        let pillClass = 'status-pill-green';
+                        if(data.status === 'Sakit') pillClass = 'status-pill-yellow';
+                        if(data.status === 'Alpha') pillClass = 'status-pill-red';
+
+                        const row = `
+                            <tr>
+                                <td>${tanggal}</td>
+                                <td>${data.mata_pelajaran}</td>
+                                <td>${jam}</td>
+                                <td><span class="${pillClass}">${data.status}</span></td>
+                            </tr>
+                        `;
+                        tabelBody.innerHTML += row;
+                        counter++;
+                    }
+                });
+
+                // Update Angka di Kartu Atas
+                document.getElementById('totalHadir').innerText = hadir;
+                document.getElementById('totalIzin').innerText = izin;
+                document.getElementById('totalSakit').innerText = sakit;
+                // Alpha biasanya input manual guru, untuk MVP kita set 0 dulu
+                document.getElementById('totalAlpha').innerText = 0; 
+            });
+        }
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').innerText = new Date().toLocaleDateString('id-ID', options);
+
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>

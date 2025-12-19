@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input Konten - Panel Guru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-body">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div class="sidebar-brand"><h4>Panel Guru</h4><p>SMK YP3I</p></div>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="dashboard-guru.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="jadwal-guru.html"><i class="fas fa-calendar-check"></i> <span>Jadwal Mengajar</span></a></li>
+                <li class="active"><a href="input-tugas.html"><i class="fas fa-tasks"></i> <span>Posting Tugas/Materi</span></a></li>
+                <li><a href="input-kuis.html"><i class="fas fa-edit"></i> <span>Buat Kuis</span></a></li>
+                <li><a href="hasil-kuis.html"><i class="fas fa-chart-line"></i> <span>Hasil Ujian</span></a></li>
+                <li><a href="rekap-tugas.html"><i class="fas fa-clipboard-check"></i> <span>Periksa Tugas</span></a></li>
+                <li><a href="profil.html"><i class="fas fa-user-circle"></i> <span>Profil Saya</span></a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="btnLogout" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="topbar">
+            <div class="toggle-btn" id="sidebarToggle"><i class="fas fa-bars"></i></div>
+            <div class="user-info">
+                <div class="text-info"><h5 id="guruNameDisplay">Loading...</h5><p>Guru Pengajar</p></div>
+                <div class="user-icon-circle guru-theme"><i class="fas fa-user-tie"></i></div>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div class="form-title">
+                <h3><i class="fas fa-plus-circle"></i> Posting Konten Baru</h3>
+                <p>Silakan pilih jenis postingan: Tugas (PR) atau Materi Belajar.</p>
+            </div>
+
+            <form id="formKonten">
+                
+                <div class="form-group">
+                    <label>Jenis Postingan</label>
+                    <div class="status-selector">
+                        <label class="radio-label">
+                            <input type="radio" name="tipeKonten" value="tugas" checked onclick="toggleDeadline(true)"> 
+                            <strong>Tugas / PR</strong> (Siswa wajib kumpul)
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="tipeKonten" value="materi" onclick="toggleDeadline(false)"> 
+                            <strong>Materi Pelajaran</strong> (Download saja)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="judul">Judul</label>
+                        <input type="text" id="judul" class="form-input" placeholder="Contoh: Modul Bab 1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="kelas">Target Kelas</label>
+                        <select id="kelas" class="form-input" required>
+                            <option value="X RPL 1">X RPL 1</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="mapel">Mata Pelajaran</label>
+                    <select id="mapel" class="form-input" required>
+                        <option value="Pemrograman Web">Pemrograman Web</option>
+                        <option value="Basis Data">Basis Data</option>
+                        <option value="PBO Java">PBO Java</option>
+                        <option value="Desain Grafis">Desain Grafis</option>
+                        <option value="Mobile Programming">Mobile Programming</option>
+                        <option value="Cloud Computing">Cloud Computing</option>
+                        <option value="Keamanan Siber">Keamanan Siber</option>
+                        <option value="Pemrograman Dasar">Pemrograman Dasar</option>
+                        <option value="Desain UI/UX">Desain UI/UX</option>
+                        <option value="Produk Kreatif">Produk Kreatif</option>
+                        <option value="Internet of Things">Internet of Things</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi / Instruksi</label>
+                    <textarea id="deskripsi" class="form-input" rows="4" placeholder="Jelaskan detail..."></textarea>
+                </div>
+
+                <div class="form-row" id="deadlingGroup">
+                    <div class="form-group">
+                        <label for="deadline">Batas Pengumpulan (Deadline)</label>
+                        <input type="datetime-local" id="deadline" class="form-input">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="linkFile">Link Materi / Soal (Google Drive/PDF)</label>
+                    <input type="url" id="linkFile" class="form-input" placeholder="https://..." required>
+                    <small class="color:#666;">*Masukkan link file materi atau soal agar bisa diakses siswa.</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="window.history.back()">Batal</button>
+                    <button type="submit" id="btnSubmit" class="btn-submit"><i class="fas fa-paper-plane"></i> Posting</button>
+                </div>
+            </form>
+        </div>
+        <br><br>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './js/firebase-config.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, collection, addDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // 1. CEK LOGIN GURU
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+                
+                if(docSnap.exists()){ 
+                    const data = docSnap.data();
+                    // KEAMANAN: Pastikan role GURU
+                    if (data.role !== 'guru') {
+                        window.location.href = "dashboard.html"; // Tendang jika siswa
+                    }
+                    document.getElementById('guruNameDisplay').innerText = data.nama; 
+                }
+            } else { window.location.href = "index.html"; }
+        });
+
+        // Toggle Deadline
+        window.toggleDeadline = function(show) {
+            const el = document.getElementById('deadlingGroup');
+            if(show) {
+                el.style.display = 'grid'; // Munculkan
+                document.getElementById('deadline').setAttribute('required', 'required');
+            } else {
+                el.style.display = 'none'; // Sembunyikan
+                document.getElementById('deadline').removeAttribute('required');
+            }
+        }
+
+        // Logic Posting
+        document.getElementById('formKonten').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnSubmit = document.getElementById('btnSubmit');
+            btnSubmit.innerHTML = 'Menyimpan...';
+            btnSubmit.disabled = true;
+
+            const tipe = document.querySelector('input[name="tipeKonten"]:checked').value;
+            const data = {
+                judul: document.getElementById('judul').value,
+                target_kelas: document.getElementById('kelas').value,
+                mata_pelajaran: document.getElementById('mapel').value,
+                deskripsi: document.getElementById('deskripsi').value,
+                link_materi: document.getElementById('linkFile').value,
+                guru_pengajar: document.getElementById('guruNameDisplay').innerText,
+                dibuat_pada: Timestamp.now(),
+                tipe: tipe
+            };
+
+            if(tipe === 'tugas'){
+                data.deadline = document.getElementById('deadline').value;
+            }
+
+            try {
+                // Simpan ke collection 'tugas' atau 'materi'
+                await addDoc(collection(db, tipe), data);
+                
+                alert("Berhasil! Konten telah diposting.");
+                window.location.href = "dashboard-guru.html";
+            } catch (error) {
+                console.error(error);
+                alert("Gagal posting.");
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = 'Posting';
+            }
+        });
+
+        // Sidebar
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.getElementById('mainContent').classList.toggle('expanded');
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            if(confirm("Keluar?")){ signOut(auth).then(() => { localStorage.clear(); window.location.href = "index.html"; }); }
+        });
+    </script>
+</body>
+</html>
